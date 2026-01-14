@@ -175,8 +175,8 @@ export class CardComponent implements OnInit, OnDestroy {
         return (this.canConnect &&  hasJupyterProtocol && this.instance.membership.isRole('OWNER'));
     }
 
-    public multiEnvAvailable(): boolean {
-        return this.canAccessJupyter();
+    public imageSupportsJupyter(): boolean {
+        return this.instance.plan?.image?.hasProtocolWithName('JUPYTER') && this.instance.membership.isRole('OWNER');
     }
 
     public isOwner(): boolean {

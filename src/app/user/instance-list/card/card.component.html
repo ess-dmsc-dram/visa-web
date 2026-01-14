@@ -184,28 +184,21 @@
                 </div>
 
                 <div *ngIf="instance.membership.isRole('OWNER')">
-                    <div *ngIf="!multiEnvAvailable()" class="instance-access">
+                    <div *ngIf="!imageSupportsJupyter()" class="instance-access">
                         <button class="instance-access-btn" [routerLink]="['/instances', instance.uid]"
                                 [disabled]="!canConnect"><clr-icon shape="display" class="is-solid"></clr-icon> Connect
                         </button>
                     </div>
 
-                    <div *ngIf="multiEnvAvailable()" class="instance-access">
-                        <button class="instance-access-btn instance-access-btn-left" [routerLink]="['/instances', instance.uid]"
-                                [disabled]="!canConnect"><clr-icon shape="display" class="is-solid" style="margin-right: 4px"></clr-icon> Connect
+                    <div *ngIf="imageSupportsJupyter()" class="instance-access instance-access-dual">
+                        <button class="instance-access-btn" [routerLink]="['/instances', instance.uid]"
+                                [disabled]="!canConnect">
+                            <clr-icon shape="display" class="is-solid"></clr-icon> Remote Desktop
                         </button>
-                        <visa-dropdown-menu toggleClass="instance-access-btn instance-access-btn-right">
-                            <visa-dropdown-menu-button>&#9662;</visa-dropdown-menu-button>
-                            <visa-dropdown-menu-item [routerLink]="['/instances', instance.uid]">
-                                <clr-icon shape="display" class="is-solid" style="margin-right: 8px"></clr-icon>Remote Desktop
-                            </visa-dropdown-menu-item>
-                            <visa-dropdown-menu-item *ngIf="canAccessJupyter()" [routerLink]="['/instances', instance.uid, 'jupyter']">
-                                <div style="margin-right: 8px">
-                                    <img width="16px" src="/assets/images/jupyter_logo.svg">
-                                </div>
-                                JupyterLab
-                            </visa-dropdown-menu-item>
-                        </visa-dropdown-menu>
+                        <button class="instance-access-btn instance-access-btn-jupyter" [routerLink]="['/instances', instance.uid, 'jupyter']"
+                                [disabled]="!canAccessJupyter()">
+                            <img width="16px" src="/assets/images/jupyter_logo.svg" class="jupyter-icon"> JupyterLab
+                        </button>
                     </div>
                 </div>
                 <div *ngIf="!instance.membership.isRole('OWNER')" class="instance-access">
