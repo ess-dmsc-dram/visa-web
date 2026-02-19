@@ -38,39 +38,10 @@ const redirectToLogin = (router: Router, url: string): Promise<boolean> => {
 }
 
 export const authenticationGuard: CanActivateFn = (route: ActivatedRouteSnapshot, state: RouterStateSnapshot): Observable<boolean> => {
-    const router = inject(Router);
+    // DEV MODE: Bypass authentication but still load account
     const store = inject(Store<ApplicationState>);
-    const authenticationService = inject(AuthenticationService);
-
-    const requiredRoles = route.data.roles;
-    const isLoggedIn = authenticationService.isLoggedIn();
-    if (isLoggedIn) {
-        return getAccountFromStoreOrAPI(store)
-            .pipe(
-                switchMap((user) => {
-                    if (requiredRoles) {
-                        if (user.hasAnyRole(requiredRoles)) {
-                            return of(true);
-
-                        } else {
-                            redirectToHome(router);
-                            return of(false);
-                        }
-                    }
-                    return of(true);
-                }),
-                catchError(() => of(false))
-            );
-
-    } else {
-        if (isAnonymousRoute(state.url)) {
-            return of(true);
-
-        } else {
-            redirectToLogin(router, state.url);
-            return of(false);
-        }
-    }
-
+    return getAccountFromStoreOrAPI(store).pipe(
+        switchMap(() => of(true))
+    );
 }
 

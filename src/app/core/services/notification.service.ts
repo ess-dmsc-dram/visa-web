@@ -6,7 +6,7 @@ import {ObjectMapperService} from './object-mapper.service';
 import {NotificationsActions} from '../actions';
 import {Store} from '@ngrx/store';
 import {ApplicationState} from '../state';
-import {Observable, throwError} from "rxjs";
+import {Observable, of, throwError} from "rxjs";
 import {catchError, map} from "rxjs/operators";
 import {Response} from "./visa-response";
 
@@ -19,34 +19,23 @@ export class NotificationService {
     }
 
     public getAll(): Observable<NotificationPayload> {
-        const notificationUrl = `${environment.paths.api}/notifications`;
-        return this.http.get<Response<NotificationPayload>>(notificationUrl).pipe(
-            map((response) => {
-                const notificationPayload = this.objectMapper.deserialize(response.data, NotificationPayload);
-
-                const adminNotifications = notificationPayload.adminNotifications;
-                this.store.dispatch(NotificationsActions.loadNotificationsSuccess({adminNotifications}));
-
-                return notificationPayload;
-            }),
-            catchError((error) => {
-                console.error(`error loading notifications: ${JSON.stringify(error)}`);
-                return throwError(error);
-            })
-        );
+        // DEV MODE: Return empty notifications
+        const mockPayload = {
+            adminNotifications: [],
+            systemNotifications: []
+        };
+        const notificationPayload = this.objectMapper.deserialize(mockPayload, NotificationPayload);
+        this.store.dispatch(NotificationsActions.loadNotificationsSuccess({adminNotifications: []}));
+        return of(notificationPayload);
     }
 
     public getAllAcknowledged(): Observable<number[]> {
-        const notificationUrl = `${environment.paths.api}/notifications/acknowledged`;
-
-        return this.http.get<Response<number[]>>(notificationUrl).pipe(
-            map((response) => response.data));
+        // DEV MODE: Return empty acknowledged list
+        return of([]);
     }
 
     public acknowledgeNotification(notificationId: number): Observable<boolean> {
-        const notificationUrl = `${environment.paths.api}/notifications/acknowledged`;
-
-        return this.http.post<Response<number>>(notificationUrl, notificationId).pipe(
-            map(() => true));
+        // DEV MODE: Return success
+        return of(true);
     }
 }

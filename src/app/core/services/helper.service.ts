@@ -2,7 +2,7 @@ import {HttpClient} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import {environment} from 'environments/environment';
 import {map} from 'rxjs/operators';
-import {Observable} from "rxjs";
+import {Observable, of} from "rxjs";
 import {Response} from "./visa-response";
 
 @Injectable()
@@ -12,11 +12,13 @@ export class HelperService {
     }
 
     public getRandomInstanceName(): Observable<string> {
-        const baseUrl = environment.paths.api;
-        const url = `${baseUrl}/helpers/random_instance_name`;
-        return this.http.get<Response<string>>(url).pipe(map((response) => {
-            return response.data;
-        }));
+        // DEV MODE: Return a random name
+        const adjectives = ['happy', 'clever', 'swift', 'bright', 'calm', 'bold', 'keen', 'wise'];
+        const nouns = ['phoenix', 'dragon', 'falcon', 'tiger', 'wolf', 'eagle', 'lion', 'hawk'];
+        const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+        const noun = nouns[Math.floor(Math.random() * nouns.length)];
+        const num = Math.floor(Math.random() * 1000);
+        return of(`${adj}-${noun}-${num}`);
     }
 
 }

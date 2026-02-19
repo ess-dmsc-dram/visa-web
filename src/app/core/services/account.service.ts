@@ -2,7 +2,7 @@ import {HttpClient, HttpParams} from '@angular/common/http';
 import {Injectable} from '@angular/core';
 import Guacamole from 'guacamole-common-js';
 import {environment} from 'environments/environment';
-import {Observable} from 'rxjs';
+import {Observable, of} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {
     Experiment,
@@ -22,18 +22,223 @@ import {InstancesFilterState, toParams} from "./models/instances-filter-state.mo
 
 @Injectable()
 export class AccountService {
+    // DEV MODE: Store mock instances so newly created ones show up
+    private static mockInstancesData: any[] = null;
+
+    private getMockInstancesData(): any[] {
+        if (AccountService.mockInstancesData === null) {
+            const mockUser = {
+                id: '1',
+                firstName: 'Demo',
+                lastName: 'User',
+                fullName: 'Demo User',
+                email: 'demo@example.com',
+                affiliation: { id: 1, name: 'Demo Org', town: 'City', countryCode: 'FR' },
+                activeUserRoles: [{ name: 'STAFF', expiresAt: null }]
+            };
+
+            AccountService.mockInstancesData = [
+                // Instance WITH Jupyter support - ACTIVE
+                {
+                    id: 1,
+                    uid: 'abc-123',
+                    computeId: 'compute-1',
+                    name: 'Data Analysis Workstation',
+                    ipAddress: '192.168.1.10',
+                    comments: 'Test instance with Jupyter',
+                    createdAt: '2026-01-01T10:00:00Z',
+                    state: 'ACTIVE',
+                    lastSeenAt: new Date().toISOString(),
+                    lastInteractionAt: new Date().toISOString(),
+                    expirationDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+                    terminationDate: null,
+                    screenWidth: 1920,
+                    screenHeight: 1080,
+                    canConnectWhileOwnerAway: false,
+                    unrestrictedAccess: false,
+                    deleteRequested: false,
+                    keyboardLayout: 'en-us',
+                    activeProtocols: ['WEBX', 'JUPYTER'],
+                    publicAccessToken: null,
+                    publicAccessRole: null,
+                    lifetimeMinutes: 10080,
+                    membership: { id: 1, role: 'OWNER', user: mockUser },
+                    members: [{ id: 1, role: 'OWNER', user: mockUser }],
+                    experiments: [],
+                    vdiProtocol: { id: 1, name: 'WEBX' },
+                    plan: {
+                        id: 1,
+                        preset: true,
+                        image: {
+                            id: 1,
+                            name: 'Scientific Linux',
+                            version: '7.9',
+                            description: 'Scientific computing environment',
+                            icon: 'linux',
+                            computeId: 'img-1',
+                            visible: true,
+                            deleted: false,
+                            protocols: [
+                                { id: 1, name: 'WEBX' },
+                                { id: 2, name: 'JUPYTER' }
+                            ],
+                            defaultVdiProtocol: { id: 1, name: 'WEBX' }
+                        },
+                        flavour: {
+                            id: 1,
+                            name: 'Medium',
+                            cpu: 4,
+                            memory: 8192,
+                            lifetimeMinutes: 10080,
+                            available: true,
+                            availableAt: null,
+                            devices: []
+                        }
+                    }
+                },
+                // Instance WITHOUT Jupyter support - ACTIVE
+                {
+                    id: 2,
+                    uid: 'def-456',
+                    computeId: 'compute-2',
+                    name: 'Basic Desktop',
+                    ipAddress: '192.168.1.11',
+                    comments: 'Test instance without Jupyter',
+                    createdAt: '2026-01-05T14:00:00Z',
+                    state: 'ACTIVE',
+                    lastSeenAt: new Date().toISOString(),
+                    lastInteractionAt: new Date().toISOString(),
+                    expirationDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+                    terminationDate: null,
+                    screenWidth: 1920,
+                    screenHeight: 1080,
+                    canConnectWhileOwnerAway: false,
+                    unrestrictedAccess: false,
+                    deleteRequested: false,
+                    keyboardLayout: 'en-us',
+                    activeProtocols: ['GUACD'],
+                    publicAccessToken: null,
+                    publicAccessRole: null,
+                    lifetimeMinutes: 20160,
+                    membership: { id: 2, role: 'OWNER', user: mockUser },
+                    members: [{ id: 2, role: 'OWNER', user: mockUser }],
+                    experiments: [],
+                    vdiProtocol: { id: 2, name: 'GUACD' },
+                    plan: {
+                        id: 2,
+                        preset: true,
+                        image: {
+                            id: 2,
+                            name: 'Ubuntu Desktop',
+                            version: '22.04',
+                            description: 'Standard desktop environment',
+                            icon: 'ubuntu',
+                            computeId: 'img-2',
+                            visible: true,
+                            deleted: false,
+                            protocols: [
+                                { id: 2, name: 'GUACD' }
+                            ],
+                            defaultVdiProtocol: { id: 2, name: 'GUACD' }
+                        },
+                        flavour: {
+                            id: 2,
+                            name: 'Small',
+                            cpu: 2,
+                            memory: 4096,
+                            lifetimeMinutes: 20160,
+                            available: true,
+                            availableAt: null,
+                            devices: []
+                        }
+                    }
+                },
+                // Instance WITH Jupyter support - STOPPED (to test disabled button)
+                {
+                    id: 3,
+                    uid: 'ghi-789',
+                    computeId: 'compute-3',
+                    name: 'ML Training Environment',
+                    ipAddress: null,
+                    comments: 'Stopped instance with Jupyter',
+                    createdAt: '2025-12-20T09:00:00Z',
+                    state: 'STOPPED',
+                    lastSeenAt: new Date().toISOString(),
+                    lastInteractionAt: new Date().toISOString(),
+                    expirationDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+                    terminationDate: null,
+                    screenWidth: 1920,
+                    screenHeight: 1080,
+                    canConnectWhileOwnerAway: false,
+                    unrestrictedAccess: false,
+                    deleteRequested: false,
+                    keyboardLayout: 'en-us',
+                    activeProtocols: [],
+                    publicAccessToken: null,
+                    publicAccessRole: null,
+                    lifetimeMinutes: 10080,
+                    membership: { id: 3, role: 'OWNER', user: mockUser },
+                    members: [{ id: 3, role: 'OWNER', user: mockUser }],
+                    experiments: [],
+                    vdiProtocol: { id: 1, name: 'WEBX' },
+                    plan: {
+                        id: 3,
+                        preset: true,
+                        image: {
+                            id: 3,
+                            name: 'ML Workstation',
+                            version: '2.0',
+                            description: 'Machine learning environment',
+                            icon: 'python',
+                            computeId: 'img-3',
+                            visible: true,
+                            deleted: false,
+                            protocols: [
+                                { id: 1, name: 'WEBX' },
+                                { id: 2, name: 'JUPYTER' }
+                            ],
+                            defaultVdiProtocol: { id: 1, name: 'WEBX' }
+                        },
+                        flavour: {
+                            id: 3,
+                            name: 'Large',
+                            cpu: 8,
+                            memory: 16384,
+                            lifetimeMinutes: 10080,
+                            available: true,
+                            availableAt: null,
+                            devices: []
+                        }
+                    }
+                }
+            ];
+        }
+        return AccountService.mockInstancesData;
+    }
+
     constructor(private http: HttpClient,
                 private objectMapper: ObjectMapperService) {
     }
 
     public getInformation(): Observable<User> {
-        const baseUrl = environment.paths.api;
-        const url = `${baseUrl}/account`;
-        return this.http.get<Response<User>>(url)
-            .pipe(map((result) => {
-                const data = result.data;
-                return this.objectMapper.deserialize(data, User);
-            }));
+        // DEV MODE: Return mock user with STAFF role for experiment-free instances
+        const mockUserData = {
+            id: '1',
+            firstName: 'Demo',
+            lastName: 'User',
+            fullName: 'Demo User',
+            email: 'demo@example.com',
+            affiliation: {
+                id: 1,
+                name: 'Demo Organization',
+                town: 'Demo City',
+                countryCode: 'FR'
+            },
+            activeUserRoles: [
+                { name: 'STAFF', expiresAt: null }
+            ]
+        };
+        return of(this.objectMapper.deserialize(mockUserData, User));
     }
 
     public getExperiments(pageSize: number = 5,
@@ -82,13 +287,8 @@ export class AccountService {
     }
 
     public getInstances(): Observable<Instance[]> {
-        const baseUrl = environment.paths.api;
-        const url = `${baseUrl}/account/instances`;
-        return this.http.get<Response<Instance[]>>(url).pipe(
-            map((response) => {
-                const instances = response.data;
-                return instances.map((instance) => this.objectMapper.deserialize(instance, Instance));
-            }));
+        // DEV MODE: Return mock instances from shared data
+        return of(this.getMockInstancesData().map((instance) => this.objectMapper.deserialize(instance, Instance)));
     }
 
     public getInstancesForSupport(filter: InstancesFilterState): Observable<Paginated<Instance>> {
@@ -317,26 +517,74 @@ export class AccountService {
     }
 
     public createInstance(instance: Instance, acceptedTerms = false): Observable<Instance> {
-        const baseUrl = environment.paths.api;
-        const url = `${baseUrl}/account/instances`;
-        const body = {
-            acceptedTerms,
-            comments: instance.comments,
-            experiments: instance.experiments.map((experiment) => experiment.id),
-            name: instance.name,
-            planId: instance.plan.id,
-            lifetimeMinutes: instance.lifetimeMinutes,
-            screenHeight: instance.screenHeight,
-            screenWidth: instance.screenWidth,
-            keyboardLayout: instance.keyboardLayout,
-            vdiProtocolId: instance.vdiProtocol.id,
+        // DEV MODE: Return mock created instance
+        const mockUser = {
+            id: '1',
+            firstName: 'Demo',
+            lastName: 'User',
+            fullName: 'Demo User',
+            email: 'demo@example.com',
+            affiliation: { id: 1, name: 'Demo Org', town: 'City', countryCode: 'FR' },
+            activeUserRoles: [{ name: 'STAFF', expiresAt: null }]
         };
-        return this.http.post<Response<Instance>>(url, body).pipe(
-            map((response) => {
-                const data = response.data;
-                return this.objectMapper.deserialize(data, Instance);
-            })
-        );
+
+        const newInstanceId = Math.floor(Math.random() * 1000) + 100;
+        const mockInstance = {
+            id: newInstanceId,
+            uid: `new-${newInstanceId}`,
+            computeId: `compute-${newInstanceId}`,
+            name: instance.name,
+            ipAddress: null,
+            comments: instance.comments,
+            createdAt: new Date().toISOString(),
+            state: 'BUILDING',
+            lastSeenAt: new Date().toISOString(),
+            lastInteractionAt: new Date().toISOString(),
+            expirationDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+            terminationDate: null,
+            screenWidth: instance.screenWidth,
+            screenHeight: instance.screenHeight,
+            canConnectWhileOwnerAway: false,
+            unrestrictedAccess: false,
+            deleteRequested: false,
+            keyboardLayout: instance.keyboardLayout,
+            activeProtocols: [],
+            publicAccessToken: null,
+            publicAccessRole: null,
+            lifetimeMinutes: instance.lifetimeMinutes,
+            membership: { id: 1, role: 'OWNER', user: mockUser },
+            members: [{ id: 1, role: 'OWNER', user: mockUser }],
+            experiments: [],
+            vdiProtocol: { id: instance.vdiProtocol.id, name: instance.vdiProtocol.name },
+            plan: {
+                id: instance.plan.id,
+                preset: true,
+                image: {
+                    id: instance.plan.image.id,
+                    name: instance.plan.image.name,
+                    version: instance.plan.image.version,
+                    description: instance.plan.image.description,
+                    icon: 'visa-logo.png',
+                    protocols: instance.plan.image.protocols.map(p => ({ id: p.id, name: p.name })),
+                    defaultVdiProtocol: { id: instance.vdiProtocol.id, name: instance.vdiProtocol.name }
+                },
+                flavour: {
+                    id: instance.plan.flavour.id,
+                    name: instance.plan.flavour.name,
+                    cpu: instance.plan.flavour.cpu,
+                    memory: instance.plan.flavour.memory,
+                    lifetimeMinutes: instance.plan.flavour.lifetimeMinutes,
+                    available: true,
+                    availableAt: null,
+                    devices: []
+                }
+            }
+        };
+
+        // Add to shared mock data so it shows up in getInstances()
+        this.getMockInstancesData().unshift(mockInstance);
+
+        return of(this.objectMapper.deserialize(mockInstance, Instance));
     }
 
     public updateInstance(instance: Instance, newData: any): Observable<Instance> {
@@ -438,18 +686,18 @@ export class AccountService {
     }
 
     public getQuotas(): Observable<Quota> {
-        const baseUrl = environment.paths.api;
-        const url = `${baseUrl}/account/quotas`;
-        return this.http.get<Response<Quota>>(url).pipe(map((result) => {
-            const data = result.data;
-            return this.objectMapper.deserialize(data, Quota);
-        }));
+        // DEV MODE: Return mock quotas
+        const mockQuota = {
+            maxInstances: 10,
+            totalInstances: 3,
+            availableInstances: 7
+        };
+        return of(this.objectMapper.deserialize(mockQuota, Quota));
     }
 
     public getExperimentCount(): Observable<number> {
-        const baseUrl = environment.paths.api;
-        const url = `${baseUrl}/account/experiments/_count`;
-        return this.http.get<Response<number>>(url).pipe(map((response) => response.data));
+        // DEV MODE: Return mock experiment count
+        return of(5);
     }
 
     public createThumbnailForInstance(instance: Instance, thumbnail: Blob): Observable<boolean> {

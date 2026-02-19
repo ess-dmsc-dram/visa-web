@@ -32,18 +32,37 @@ export class ConfigService {
 
 
     private _load(): Observable<Configuration> {
-        const configurationUrl = `${environment.paths.api}/configuration`;
+        // DEV MODE: Return mock config to bypass API
+        const mockConfig: Configuration = {
+            version: '3.7.0-dev',
+            contactEmail: 'support@example.com',
+            login: {
+                issuer: 'http://localhost:9990/realms/VISA',
+                clientId: 'visa-api',
+                scope: 'openid offline_access',
+                showDebugInformation: false,
+                sessionChecksEnabled: false
+            },
+            analytics: {
+                enabled: false,
+                url: null,
+                siteId: null
+            },
+            desktop: {
+                allowedClipboardUrlHosts: [],
+                keyboardLayouts: [
+                    { name: 'English (US) keyboard', layout: 'en-us-qwerty', selected: true },
+                    { name: 'English (UK) keyboard', layout: 'en-gb-qwerty', selected: false },
+                    { name: 'French keyboard', layout: 'fr-fr-azerty', selected: false },
+                    { name: 'German keyboard', layout: 'de-de-qwertz', selected: false }
+                ]
+            },
+            experiments: {
+                openDataIncluded: false
+            }
+        } as Configuration;
 
-        return this.http.get<Response<Configuration>>(configurationUrl)
-            .pipe(
-                map(({data}) => {
-                    this._configuration = data;
-                    return data;
-                }),
-                catchError(error => {
-                    console.error(`error loading configuration: ${JSON.stringify(error)}`);
-                    return throwError(error);
-                }),
-            );
+        this._configuration = mockConfig;
+        return of(mockConfig);
     }
 }

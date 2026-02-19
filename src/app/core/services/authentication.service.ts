@@ -82,27 +82,8 @@ export class AuthenticationService {
     }
 
     public init(): Observable<void> {
-        this._removeCookie();
-
-        return this._configService.configuration$().pipe(
-            map(config => ({
-                ...config.login,
-                redirectUri: `${window.location.origin}/home`,
-                postLogoutRedirectUri: `${window.location.origin}/login`,
-                responseType: 'code'
-            })),
-            tap(authConfig => {
-                this._oauthService.configure(authConfig);
-                this._oauthService.setStorage(localStorage);
-                this._oauthService.tokenValidationHandler = new JwksValidationHandler();
-            }),
-            switchMap(() => from(this._oauthService.loadDiscoveryDocumentAndTryLogin())),
-            filter(isLoggedIn => isLoggedIn),
-            map(() => {
-                this._updateCookie();
-                this._oauthService.setupAutomaticSilentRefresh();
-            })
-        );
+        // DEV MODE: Skip OAuth initialization entirely
+        return from(Promise.resolve());
     }
 
     public login(url): Promise<void> {
@@ -118,7 +99,7 @@ export class AuthenticationService {
     }
 
     public isLoggedIn(): boolean {
-        const isTokenExpired = this._oauthService.getAccessTokenExpiration() <= new Date().getTime();
-        return this._oauthService.getAccessToken() != null && !isTokenExpired;
+        // DEV MODE: Always return true
+        return true;
     }
 }
